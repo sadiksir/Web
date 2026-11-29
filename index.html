@@ -418,7 +418,7 @@ ROWS.forEach(function (rows, t) { rows.forEach(function (r) {
   var it = { id: "d" + r[0], kind: "Topup", name: r[0] + " Diamond", big: String(r[0]), unit: "Diamond", price: r[1], tier: t, h: TIER_HUE[t] };
   DIA.push(it); P[it.id] = it;
 }); });
-[["Weekly Lite",40],["Weekly",158],["Monthly",790]].forEach(function (m, i) {
+[["Weekly Lite",40],["Weekly",160],["Monthly",798]].forEach(function (m, i) {
   var it = { id: "m" + i, kind: "Topup", name: m[0], big: m[0], unit: "Membership", price: m[1], icon: "🌟", txt: true, tier: i + 1 };
   MEM.push(it); P[it.id] = it;
 });
@@ -426,7 +426,7 @@ ROWS.forEach(function (rows, t) { rows.forEach(function (r) {
   var it = { id: "v" + i, kind: "Topup", name: l[0] + " (" + l[1] + ")", big: l[0], unit: "(" + l[1] + ")", price: l[2], icon: "⭐", txt: true, single: true, tier: i < 5 ? 1 : (i === 5 ? 2 : 5) };
   LVL.push(it); P[it.id] = it;
 });
-[["100 Like",10,"❤️"],["200 Like",20,"💖"]].forEach(function (l, i) {
+[["100 Like",10,"❤️"],["200 Like",25,"💖"]].forEach(function (l, i) {
   var it = { id: "l" + i, kind: "Profile Like", name: l[0], price: l[1], icon: l[2], single: true };
   LIKE.push(it); P[it.id] = it;
 });
