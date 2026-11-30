@@ -3,7 +3,12 @@
    Price bodlate shudhu ei file edit korun.
    ===================================================== */
 window.SS_DATA = {
-  version: "8.1",
+  version: "8.2",
+
+  /* UID theke nam anar jonno Cloudflare Worker er link ekhane boshan.
+     Example: "https://uid-check.apnar-nam.workers.dev"
+     Khali thakle nam check hobe na, age er motoi cholbe. */
+  workerUrl: "web4.sadiksir36.workers.dev",
 
   /* WhatsApp number (country code shoho, + chhara) */
   whatsapp: "8801636376697",
