@@ -17,7 +17,7 @@ window.SS_DATA = {
 
   /* UID Check API (apnar Cloudflare Worker URL). Faka rakhle shudhu "Add" button thakbe, check hobe na.
      Kaj korle UID check kore player er nam dekhabe ar WhatsApp order e nam pathabe. */
-  uidApi: "https://uidcheck.sadiksir36.workers.dev/",
+  uidApi: "web4.sadiksir36.workers.dev",
   uidRegion: "",   /* chaile "BD" likhte paren, faka rakhle shob region try kore */
 
   /* Chalte thaka update (right theke left e jabe) */
