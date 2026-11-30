@@ -3,7 +3,12 @@
    Price bodlate shudhu ei file edit korun.
    ===================================================== */
 window.SS_DATA = {
-  version: "8.1",
+  version: "8.2",
+
+  /* UID theke nam anar jonno Cloudflare Worker er link ekhane boshan.
+     Example: "https://uid-check.apnar-nam.workers.dev"
+     Khali thakle nam check hobe na, age er motoi cholbe. */
+  workerUrl: "https://web4.sadiksir36.workers.dev",
 
   /* WhatsApp number (country code shoho, + chhara) */
   whatsapp: "8801636376697",
@@ -14,11 +19,6 @@ window.SS_DATA = {
     nagad:  { name: "Nagad",  number: "01761645666", logo: "nagad.png",  color: "#f6921e", ussd: "*167#" },
     rocket: { name: "Rocket", number: "01761645666", logo: "rocket.png", color: "#8c3494", ussd: "*322#" }
   },
-
-  /* UID Check API (apnar Cloudflare Worker URL). Faka rakhle shudhu "Add" button thakbe, check hobe na.
-     Kaj korle UID check kore player er nam dekhabe ar WhatsApp order e nam pathabe. */
-  uidApi: "web4.sadiksir36.workers.dev",
-  uidRegion: "",   /* chaile "BD" likhte paren, faka rakhle shob region try kore */
 
   /* Chalte thaka update (right theke left e jabe) */
   updates: [
