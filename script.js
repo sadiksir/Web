@@ -186,13 +186,13 @@ function openCheckout(prod, fromMenu) {
   qi.addEventListener("blur", function () { qi.value = qty(); refresh(); });
   $$("[data-q]", shBody).forEach(function (b) { b.addEventListener("click", function () { qi.value = Math.max(1, Math.min(99, qty() + parseInt(b.dataset.q, 10))); refresh(); vib(8); }); });
 
-  uidIn.addEventListener("input", function () { uidIn.value = uidIn.value.replace(/\D/g, ""); msg("", ""); });
+  uidIn.addEventListener("input", function () { uidIn.value = uidIn.value.replace(/\D/g, ""); st.uid = null; st.name = ""; uidIn.classList.remove("verified"); msg("", ""); });
   uidIn.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addBtn.click(); } });
   var UIDAPI = (D.uidApi || "").trim();
   if (UIDAPI) addBtn.textContent = "Check";
   function accept(v, name, extra) {
-    st.uid = v; st.name = name || ""; uidIn.readOnly = true; addBtn.textContent = "Change"; addBtn.classList.add("done");
-    msg(name ? "ok" : (extra ? "warn" : "ok"), name ? "✓ " + name + (extra ? " • " + extra : "") : (extra || "UID added: " + v));
+    st.uid = v; st.name = name || ""; uidIn.classList.add("verified");
+    msg("ok", name ? "✓ " + name + (extra ? " • " + extra : "") : "✓ UID added: " + v);
     vib(12); try { localStorage.setItem("ss_uid", v); } catch (e) {}
   }
   function deepFind(obj, keys) {
@@ -210,14 +210,13 @@ function openCheckout(prod, fromMenu) {
     return null;
   }
   addBtn.addEventListener("click", function () {
-    if (st.uid) { st.uid = null; st.name = ""; uidIn.readOnly = false; addBtn.textContent = UIDAPI ? "Check" : "Add"; addBtn.classList.remove("done"); msg("", ""); uidIn.focus(); return; }
     var v = uidIn.value.trim();
+    st.uid = null; st.name = ""; uidIn.classList.remove("verified");
     if (!/^\d{6,14}$/.test(v)) return msg("bad", "Enter a valid UID, 6 to 14 digits.");
     if (!UIDAPI) return accept(v);
     addBtn.disabled = true; msg("", "Checking...");
     var ctl = window.AbortController ? new AbortController() : null, to = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
     var url = UIDAPI + (UIDAPI.indexOf("?") > -1 ? "&" : "?") + "uid=" + encodeURIComponent(v) + (D.uidRegion ? "&region=" + encodeURIComponent(D.uidRegion) : "");
-    var soft = "Could not check this UID right now. Make sure it is correct, then continue.";
     fetch(url, ctl ? { signal: ctl.signal } : {}).then(function (r) {
       return r.json().then(function (d) { return { r: r, d: d }; }, function () { return { r: r, d: null }; });
     }).then(function (x) {
@@ -226,12 +225,14 @@ function openCheckout(prod, fromMenu) {
         var name = info.AccountName || deepFind(x.d, ["accountname", "nickname", "name"]);
         var lvl = info.AccountLevel != null ? info.AccountLevel : deepFind(x.d, ["accountlevel", "level"]);
         var reg = info.AccountRegion || "";
+        if (uidIn.value.trim() !== v) return;
         if (name) accept(v, String(name), [lvl ? "Level " + lvl : "", reg].filter(Boolean).join(" • "));
         else msg("bad", "Player not found for this UID.");
       } else if ([400, 402, 404].indexOf(x.r.status) > -1) {
         msg("bad", "UID is not correct or player not found.");
-      } else accept(v, "", soft);
-    }).catch(function () { accept(v, "", soft); }).then(function () { clearTimeout(to); addBtn.disabled = false; });
+      } else msg("bad", "UID check failed (" + x.r.status + "). Try again.");
+    }).catch(function () { msg("bad", "UID check failed (no connection to the check server). Try again."); })
+      .then(function () { clearTimeout(to); addBtn.disabled = false; });
   });
 
   $$(".pm", shBody).forEach(function (b) { b.addEventListener("click", function () {
@@ -263,7 +264,7 @@ function openCheckout(prod, fromMenu) {
     function fail(t) { err.textContent = t; err.classList.remove("shake"); void err.offsetWidth; err.classList.add("shake"); vib(30); }
     err.textContent = "";
     if (!CONFIG.whatsapp || !HAS_PAY) return fail("Ordering is not available yet.");
-    if (!st.uid) return fail("Type your UID and press " + (UIDAPI ? "Check" : "Add") + ".");
+    if (!st.uid) return fail(UIDAPI ? "Type your UID and press Check. The player name must show up." : "Type your UID and press Add.");
     if (!st.pay) return fail("Choose a payment method.");
     if (!/^01\d{9}$/.test(sender)) return fail("Enter the 11 digit number you paid from.");
     if (trx.length < 6) return fail("Enter the Transaction ID (TrxID).");
