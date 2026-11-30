@@ -2,7 +2,7 @@
 "use strict";
 
 var D = window.SS_DATA || {};
-var CONFIG = { whatsapp: D.whatsapp, payments: D.payments || {} };
+var CONFIG = { whatsapp: D.whatsapp, payments: D.payments || {}, workerUrl: (D.workerUrl || "").trim().replace(/\/+$/, "") };
 var UPDATES = D.updates || [], BANNERS = D.banners || [];
 var TIER_HUE = [160,170,185,195,205,215];
 var P = {}, DIA = [], MEM = [], LVL = [], LIKE = [];
@@ -141,7 +141,7 @@ function openLike() {
 
 /* ---- Checkout ---- */
 function openCheckout(prod, fromMenu) {
-  var st = { uid: null, pay: null };
+  var st = { uid: null, pay: null, name: null, busy: false };
   var icon = prod.h != null ? gem(prod.h) : (prod.icon || "💎");
   var saved = ""; try { saved = localStorage.getItem("ss_uid") || ""; } catch (e) {}
   shBody.innerHTML =
@@ -180,13 +180,43 @@ function openCheckout(prod, fromMenu) {
   uidIn.addEventListener("input", function () { uidIn.value = uidIn.value.replace(/\D/g, ""); msg("", ""); });
   uidIn.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addBtn.click(); } });
   addBtn.addEventListener("click", function () {
-    if (st.uid) { st.uid = null; uidIn.readOnly = false; addBtn.textContent = "Add"; addBtn.classList.remove("done"); msg("", ""); uidIn.focus(); return; }
+    if (st.busy) return;
+    if (st.uid) { st.uid = null; st.name = null; uidIn.readOnly = false; addBtn.textContent = "Add"; addBtn.classList.remove("done"); msg("", ""); uidIn.focus(); return; }
     var v = uidIn.value.trim();
     if (!/^\d{6,14}$/.test(v)) return msg("bad", "Enter a valid UID, 6 to 14 digits.");
-    st.uid = v; uidIn.readOnly = true; addBtn.textContent = "Change"; addBtn.classList.add("done");
-    msg("ok", "UID added: " + v); vib(12);
-    try { localStorage.setItem("ss_uid", v); } catch (e) {}
+    if (!CONFIG.workerUrl) return accept(v, null, "UID added: " + v);
+    checkName(v);
   });
+  function accept(v, name, text) {
+    st.uid = v; st.name = name; uidIn.readOnly = true; addBtn.textContent = "Change"; addBtn.classList.add("done");
+    msg("ok", text); vib(12);
+    try { localStorage.setItem("ss_uid", v); } catch (e) {}
+  }
+  /* Worker theke player er nam ana */
+  function checkName(v) {
+    st.busy = true; uidIn.readOnly = true; addBtn.disabled = true; addBtn.textContent = "...";
+    msg("", "Checking name...");
+    var ctl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
+    function end() { clearTimeout(timer); st.busy = false; addBtn.disabled = false; }
+    fetch(CONFIG.workerUrl + "?uid=" + encodeURIComponent(v), ctl ? { signal: ctl.signal } : {})
+      .then(function (r) { return r.json().then(function (d) { return { code: r.status, d: d }; }); })
+      .then(function (res) {
+        end();
+        if (res.code === 200 && res.d.name) return accept(v, res.d.name, "Name: " + res.d.name);
+        if (res.code === 400 || res.code === 404) {
+          uidIn.readOnly = false; addBtn.textContent = "Add";
+          return msg("bad", "Player not found. Check your UID.");
+        }
+        unverified(v);
+      })
+      .catch(function () { end(); unverified(v); });
+  }
+  /* limit shesh ba server problem hole order bondho hobe na */
+  function unverified(v) {
+    accept(v, null, "");
+    msg("bad", "Name could not be checked. Make sure UID " + v + " is correct.");
+  }
 
   $$(".pm", shBody).forEach(function (b) { b.addEventListener("click", function () {
     st.pay = b.dataset.p; $$(".pm", shBody).forEach(function (x) { x.classList.toggle("on", x === b); }); panel(true); vib(10);
@@ -216,6 +246,7 @@ function openCheckout(prod, fromMenu) {
     var sender = q(".snd").value.trim(), trx = q(".trx").value.trim();
     function fail(t) { err.textContent = t; err.classList.remove("shake"); void err.offsetWidth; err.classList.add("shake"); vib(30); }
     err.textContent = "";
+    if (st.busy) return fail("Please wait, checking your UID.");
     if (!st.uid) return fail("Type your UID and press Add.");
     if (!st.pay) return fail("Choose a payment method.");
     if (!/^01\d{9}$/.test(sender)) return fail("Enter the 11 digit number you paid from.");
@@ -223,7 +254,7 @@ function openCheckout(prod, fromMenu) {
     var text =
 "🛒 *NEW ORDER* (" + prod.kind + ")\n━━━━━━━━━━━━\n" +
 "📦 Package: " + prod.name + "\n🔢 Quantity: " + qty() + "\n💰 Total: " + total() + " Tk\n" +
-"🆔 Game ID: " + st.uid + "\n💳 Method: " + CONFIG.payments[st.pay].name + "\n📱 Sender: " + sender + "\n🧾 TrxID: " + trx;
+"🆔 Game ID: " + st.uid + (st.name ? "\n👤 Name: " + st.name : "\n👤 Name: (not verified)") + "\n💳 Method: " + CONFIG.payments[st.pay].name + "\n📱 Sender: " + sender + "\n🧾 TrxID: " + trx;
     var url = "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent(text);
     var w = null; try { w = window.open(url, "_blank"); } catch (e) {}
     if (!w) window.location.href = url;
@@ -291,14 +322,4 @@ document.addEventListener("click", function (e) {
     return;
   }
   if (t.hasAttribute("data-act")) { act(t.dataset.act); return; }
-  if (t.hasAttribute("data-like")) { openLike(); return; }
-  if (t.hasAttribute("data-go")) { go(t.dataset.go); }
-});
-
-safe(buildHome, "home");
-safe(buildTopup, "topup");
-safe(preloadLogos, "logos");
-safe(siteLogo, "logo");
-safe(route, "route");
-window.SS_READY = true;
-})();
+  if (t.hasAttribute("data-like")) { ope
